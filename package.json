@@ -1,0 +1,22 @@
+{
+  "name": "tus-tareas",
+  "version": "1.0.0",
+  "description": "App web **gamificada** para gestionar las tareas de casa: sacar/poner el lavavajillas, recoger las cacas del perro, tirar la basura, recoger la cocina y tu habitación, barrer, aspirar… y **todas las que quieras añadir**.",
+  "main": "app.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/alex-navarro-vi/tus-tareas.git"
+  },
+  "keywords": [],
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/alex-navarro-vi/tus-tareas/issues"
+  },
+  "homepage": "https://github.com/alex-navarro-vi/tus-tareas#readme",
+  "dependencies": {
+    "playwright": "^1.66.0"
+  }
+}

@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14532d">
+<meta name="description" content="Tus Tareas: convierte las tareas de casa en un juego. XP, niveles, monedas, rachas y una mascota que evoluciona.">
+<title>Tus Tareas · Casa limpia, puntos ganados</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- ============ LOGIN ============ -->
+<section id="authScreen" class="auth-screen">
+  <div class="auth-card">
+    <div class="auth-mascot" aria-hidden="true">🏠</div>
+    <h1>Tus Tareas</h1>
+    <p class="auth-sub">La casa limpia… y tú ganando puntos. 🍽️🐶🗑️</p>
+
+    <div id="firebaseNotice" class="setup-box" hidden>
+      <strong>🔐 Firebase aún no está conectado.</strong>
+      <span>Puedes probar la app ahora en <b>modo demo</b> (se guarda en este navegador). Para sincronizar móvil y PC, sigue la guía del archivo <code>README.md</code> y pega tu configuración en <code>firebase-config.js</code>.</span>
+    </div>
+
+    <button id="googleBtn" class="btn btn-google" type="button">
+      <span class="g-icon">G</span> Entrar con Google
+    </button>
+
+    <div class="divider"><span>o con tu correo</span></div>
+
+    <form id="emailForm" class="email-form">
+      <label>Correo electrónico
+        <input id="emailInput" type="email" autocomplete="email" required placeholder="tu@correo.com">
+      </label>
+      <label>Contraseña
+        <input id="passwordInput" type="password" autocomplete="current-password" required minlength="6" placeholder="••••••••">
+      </label>
+      <p id="authError" class="auth-error" role="alert" hidden></p>
+      <div class="auth-actions">
+        <button id="loginBtn" class="btn btn-primary" type="submit">Entrar</button>
+        <button id="registerBtn" class="btn btn-ghost" type="button">Crear cuenta</button>
+      </div>
+    </form>
+
+    <button id="demoBtn" class="btn btn-demo" type="button">▶ Probar en modo demo, sin cuenta</button>
+    <p class="auth-note">En modo demo tus datos no salen de este navegador. Con Firebase se guardan en tu nube y se sincronizan entre móvil y ordenador.</p>
+  </div>
+</section>
+
+<!-- ============ APP ============ -->
+<div id="appScreen" hidden>
+  <header class="hero">
+    <div class="hero-top">
+      <div class="hero-brand">🏠 <span>Tus Tareas</span></div>
+      <div class="hero-user">
+        <span id="userLabel" class="user-label"></span>
+        <button id="logoutBtn" class="btn btn-mini" type="button">Salir</button>
+      </div>
+    </div>
+
+    <div class="hero-main">
+      <div class="avatar-wrap">
+        <div id="avatarCircle" class="avatar-circle"><span id="avatarEmoji">🥚</span></div>
+        <div id="avatarName" class="avatar-name">Huevo curioso</div>
+        <div id="avatarStage" class="avatar-stage">Etapa 1</div>
+      </div>
+      <div class="hero-stats">
+        <div class="level-line">
+          <span class="level-badge" id="levelBadge">Nivel 1</span>
+          <span id="xpText" class="xp-text">0 / 100 XP</span>
+        </div>
+        <div class="xp-bar" role="progressbar" aria-label="Progreso de experiencia">
+          <div id="xpFill" class="xp-fill"></div>
+        </div>
+        <p id="xpNextText" class="xp-next"></p>
+        <div class="pill-row">
+          <span class="stat-pill coins-pill" title="Monedas para canjear">🪙 <b id="coinsVal">0</b></span>
+          <span class="stat-pill streak-pill" title="Días seguidos haciendo tareas">🔥 <b id="streakVal">0</b> <span id="streakWord">días</span></span>
+          <span class="stat-pill" title="Tareas completadas en total">⭐ <b id="totalVal">0</b></span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+    <!-- HOY -->
+    <section id="viewHoy" class="view">
+      <div class="day-head">
+        <h2 id="todayTitle">Hoy</h2>
+        <p id="todaySub" class="day-sub"></p>
+      </div>
+      <div class="today-progress">
+        <div class="today-progress-bar"><div id="todayFill" class="today-fill"></div></div>
+        <span id="todayProgressText"></span>
+      </div>
+      <div id="dueList" class="task-list"></div>
+      <h3 class="section-title" id="doneTitle" hidden>Ya hecho hoy ✅</h3>
+      <div id="doneList" class="task-list"></div>
+      <div id="allDoneBox" class="all-done" hidden>
+        <div class="all-done-emoji">🏆</div>
+        <h3>¡Día completado!</h3>
+        <p>No queda nada pendiente hoy. Tu casa brilla y tu racha sigue viva. 🔥</p>
+      </div>
+    </section>
+
+    <!-- TAREAS -->
+    <section id="viewTareas" class="view" hidden>
+      <div class="day-head row">
+        <div>
+          <h2>Mis tareas</h2>
+          <p class="day-sub">Edítalas a tu manera: frecuencia, XP y monedas.</p>
+        </div>
+        <button id="addTaskBtn" class="btn btn-primary btn-add" type="button">＋ Nueva</button>
+      </div>
+      <div id="allTasksList" class="task-list"></div>
+    </section>
+
+    <!-- TIENDA -->
+    <section id="viewTienda" class="view" hidden>
+      <div class="day-head row">
+        <div>
+          <h2>Tienda de recompensas</h2>
+          <p class="day-sub">Tus monedas 🪙 valen descanso y caprichos. Tú pones las reglas.</p>
+        </div>
+        <button id="addRewardBtn" class="btn btn-primary btn-add" type="button">＋ Premio</button>
+      </div>
+      <p class="wallet-line">Tu cartera: <b>🪙 <span id="walletVal">0</span></b></p>
+      <div id="rewardList" class="reward-list"></div>
+      <h3 class="section-title">Canjes recientes</h3>
+      <div id="redemptionList" class="redemption-list"></div>
+    </section>
+
+    <!-- PROGRESO -->
+    <section id="viewProgreso" class="view" hidden>
+      <div class="day-head row">
+        <div>
+          <h2>Tu progreso</h2>
+          <p class="day-sub">Calendario, rachas y logros.</p>
+        </div>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-card"><span class="stat-num" id="statXp">0</span><span class="stat-lab">XP total</span></div>
+        <div class="stat-card"><span class="stat-num" id="statTasks">0</span><span class="stat-lab">Tareas hechas</span></div>
+        <div class="stat-card"><span class="stat-num" id="statBestStreak">0</span><span class="stat-lab">Mejor racha 🔥</span></div>
+        <div class="stat-card"><span class="stat-num" id="statCoinsWon">0</span><span class="stat-lab">🪙 ganadas</span></div>
+      </div>
+
+      <div class="card calendar-card">
+        <div class="cal-head">
+          <button id="calPrev" class="btn btn-mini" type="button" aria-label="Mes anterior">‹</button>
+          <h3 id="calTitle"></h3>
+          <button id="calNext" class="btn btn-mini" type="button" aria-label="Mes siguiente">›</button>
+        </div>
+        <div class="cal-week"><span>L</span><span>M</span><span>X</span><span>J</span><span>V</span><span>S</span><span>D</span></div>
+        <div id="calGrid" class="cal-grid"></div>
+        <p id="calDetail" class="cal-detail">Toca un día para ver cuántas tareas hiciste.</p>
+      </div>
+
+      <h3 class="section-title">Logros e insignias 🏅</h3>
+      <div id="achievementGrid" class="achievement-grid"></div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav" aria-label="Secciones">
+    <button type="button" data-view="Hoy" class="nav-btn active">📅<span>Hoy</span></button>
+    <button type="button" data-view="Tareas" class="nav-btn">✅<span>Tareas</span></button>
+    <button type="button" data-view="Tienda" class="nav-btn">🎁<span>Premios</span></button>
+    <button type="button" data-view="Progreso" class="nav-btn">🏆<span>Progreso</span></button>
+  </nav>
+
+  <!-- Modal tarea -->
+  <div id="taskModal" class="modal-backdrop" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="taskModalTitle">
+      <h3 id="taskModalTitle">Nueva tarea</h3>
+      <form id="taskForm">
+        <input type="hidden" id="taskIdInput">
+        <label>Nombre de la tarea
+          <input id="taskNameInput" required maxlength="60" placeholder="Ej.: Sacar la basura">
+        </label>
+        <span class="field-label">Elige un icono</span>
+        <div id="iconPicker" class="icon-picker"></div>
+        <label>Se repite
+          <select id="taskRepeatInput">
+            <option value="daily">Cada día</option>
+            <option value="weekly">Cada semana</option>
+            <option value="none">Solo una vez</option>
+          </select>
+        </label>
+        <label id="weekdayWrap">Día de la semana
+          <select id="taskWeekdayInput">
+            <option value="1">Lunes</option><option value="2">Martes</option><option value="3">Miércoles</option>
+            <option value="4">Jueves</option><option value="5">Viernes</option><option value="6">Sábado</option><option value="0">Domingo</option>
+          </select>
+        </label>
+        <label id="onceDateWrap" hidden>Fecha
+          <input id="taskOnceDateInput" type="date">
+        </label>
+        <div class="form-row">
+          <label>XP al hacerla
+            <input id="taskXpInput" type="number" min="1" max="200" step="1" value="15" required>
+          </label>
+          <label>Monedas 🪙
+            <input id="taskCoinsInput" type="number" min="0" max="200" step="1" value="10" required>
+          </label>
+        </div>
+        <p id="taskModalError" class="auth-error" role="alert" hidden></p>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" data-close-task>Cancelar</button>
+          <button type="submit" class="btn btn-primary">Guardar tarea</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal premio -->
+  <div id="rewardModal" class="modal-backdrop" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="rewardModalTitle">
+      <h3 id="rewardModalTitle">Nuevo premio</h3>
+      <form id="rewardForm">
+        <input type="hidden" id="rewardIdInput">
+        <label>Premio
+          <input id="rewardNameInput" required maxlength="60" placeholder="Ej.: Ver un capítulo de mi serie">
+        </label>
+        <span class="field-label">Elige un icono</span>
+        <div id="rewardIconPicker" class="icon-picker"></div>
+        <label>Precio en monedas 🪙
+          <input id="rewardCostInput" type="number" min="1" max="9999" step="1" value="100" required>
+        </label>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" data-close-reward>Cancelar</button>
+          <button type="submit" class="btn btn-primary">Guardar premio</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<canvas id="confettiCanvas" class="confetti-canvas" aria-hidden="true"></canvas>
+<div id="toastBox" class="toast-box" aria-live="polite"></div>
+
+<script src="firebase-config.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>

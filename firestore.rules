@@ -1,0 +1,29 @@
+rules_version = '2';
+
+// ============================================================
+//  REGLAS DE SEGURIDAD — Tus Tareas
+//  Cada usuario solo puede leer/escribir SUS datos:
+//  users/{uid} y sus subcolecciones.
+//  Pégalas en Firebase Console → Firestore → Reglas.
+// ============================================================
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function esDueno(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    match /users/{uid} {
+      allow read, write: if esDueno(uid);
+
+      match /{coleccion}/{docId} {
+        allow read, write: if esDueno(uid);
+      }
+    }
+
+    // Todo lo demás: denegado por defecto
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

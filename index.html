@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@500;600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=20261211-2">
+<link rel="stylesheet" href="styles.css?v=20261211-4">
 </head>
 <body>
 
@@ -99,6 +99,10 @@
         <span id="todayProgressText"></span>
       </div>
       <div id="dueList" class="task-list"></div>
+      <div id="classRadar" hidden>
+        <h3 class="section-title">📚 Entregas de clase</h3>
+        <div id="classList" class="task-list"></div>
+      </div>
       <h3 class="section-title" id="doneTitle" hidden>Ya hecho hoy ✅</h3>
       <div id="doneList" class="task-list"></div>
       <div id="allDoneBox" class="all-done" hidden>
@@ -115,7 +119,10 @@
           <h2>Mis tareas</h2>
           <p class="day-sub">Edítalas a tu manera: frecuencia, XP y monedas.</p>
         </div>
-        <button id="addTaskBtn" class="btn btn-primary btn-add" type="button">＋ Nueva</button>
+        <div class="head-actions">
+          <button id="addSuggestedBtn" class="btn btn-ghost btn-add" type="button">＋ Tareas de casa</button>
+          <button id="addTaskBtn" class="btn btn-primary btn-add" type="button">＋ Nueva</button>
+        </div>
       </div>
       <div id="allTasksList" class="task-list"></div>
     </section>
@@ -182,6 +189,15 @@
         <label>Nombre de la tarea
           <input id="taskNameInput" required maxlength="60" placeholder="Ej.: Sacar la basura">
         </label>
+        <label>Categoría
+          <select id="taskCategoryInput">
+            <option value="casa">🏠 Casa</option>
+            <option value="clase">📚 Clase / entrega</option>
+          </select>
+        </label>
+        <label id="subjectWrap" hidden>Asignatura
+          <input id="taskSubjectInput" maxlength="40" placeholder="Ej.: Historia">
+        </label>
         <span class="field-label">Elige un icono</span>
         <div id="iconPicker" class="icon-picker"></div>
         <label>Se repite
@@ -243,7 +259,7 @@
 <canvas id="confettiCanvas" class="confetti-canvas" aria-hidden="true"></canvas>
 <div id="toastBox" class="toast-box" aria-live="polite"></div>
 
-<script src="firebase-config.js?v=20261211-2"></script>
-<script type="module" src="app.js?v=20261211-3"></script>
+<script src="firebase-config.js?v=20261211-4"></script>
+<script type="module" src="app.js?v=20261211-5"></script>
 </body>
 </html>

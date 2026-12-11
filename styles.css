@@ -184,6 +184,11 @@ button{cursor:pointer}
 .tag{border-radius:999px;padding:2px 10px;font-size:.75rem;font-weight:900;background:var(--green-soft);color:var(--green-dark)}
 .tag.late{background:#fde3e1;color:var(--red)}
 .tag.reward{background:#fff0c2;color:var(--gold-dark)}
+.tag.soon{background:#e3ecff;color:#2457c5}
+.tag.class-tag{background:#e8e0ff;color:#5b32b8}
+.class-card{border-left:4px solid #7c5cff}
+.head-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+@media (max-width:520px){.head-actions{justify-content:flex-start;width:100%;margin-top:8px}.day-head.row{flex-wrap:wrap}}
 .task-actions{display:flex;flex-direction:column;gap:6px;flex:0 0 auto}
 .btn-done{
   background:var(--green);color:#fff;border:none;border-radius:999px;

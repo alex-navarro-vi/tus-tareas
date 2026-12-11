@@ -2,7 +2,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/fireba
 import {
   getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect,
   getRedirectResult, signInWithEmailAndPassword, createUserWithEmailAndPassword,
-  signOut, onAuthStateChanged
+  signOut, onAuthStateChanged, setPersistence, browserLocalPersistence
 } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
 import {
   getFirestore, doc, setDoc, getDoc, collection, getDocs, addDoc, updateDoc,
@@ -29,6 +29,7 @@ function niceDate(s){
 
 /* ================= Constantes de juego ================= */
 const ICONS_TASK = ["🍽️","🐶","🗑️","🧹","🧽","🛏️","🚿","👕","🪟","🌱","🛋️","🍳","🧺","🐱","🚽","💡"];
+const ICONS_CLASS = ["📚","📝","🧪","📖","🧮","💻","🎨","🎒","🧠","✏️","📐","🌍"];
 const ICONS_REWARD = ["🎬","🍕","🎮","📚","🛁","🍦","🎵","🏃","💅","☕","🍷","🎁"];
 function xpForLevel(level){ return Math.round(100 * Math.pow(level, 1.35)); } // XP necesaria para pasar del nivel indicado al siguiente
 function totalXpForLevel(level){ let t=0; for(let i=1;i<level;i++) t+=xpForLevel(i); return t; }
@@ -97,6 +98,46 @@ function defaultState(){
     completions:[], redemptions:[]
   };
 }
+
+/* ================= Catálogo de tareas de casa ================= */
+// Tareas típicas de una persona normal. El botón "Tareas de casa" las añade
+// sin duplicar las que ya existan (por nombre).
+const CHORE_CATALOG = [
+  // Diarias
+  { name:"Hacer la cama",                 icon:"🛏️", repeat:"daily",  xp:10, coins:5 },
+  { name:"Recoger la cocina",             icon:"🍳", repeat:"daily",  xp:20, coins:15 },
+  { name:"Limpiar la encimera",           icon:"🧽", repeat:"daily",  xp:10, coins:5 },
+  { name:"Poner el lavavajillas",         icon:"🍽️", repeat:"daily",  xp:15, coins:10 },
+  { name:"Sacar el lavavajillas",         icon:"🍽️", repeat:"daily",  xp:15, coins:10 },
+  { name:"Tirar la basura",               icon:"🗑️", repeat:"daily",  xp:15, coins:10 },
+  { name:"Sacar la basura orgánica",      icon:"🥬", repeat:"daily",  xp:15, coins:10 },
+  { name:"Recoger mi habitación",         icon:"🛏️", repeat:"daily",  xp:20, coins:15 },
+  { name:"Dar de comer al perro",         icon:"🐶", repeat:"daily",  xp:15, coins:10 },
+  { name:"Sacar al perro",                icon:"🦮", repeat:"daily",  xp:20, coins:15 },
+  { name:"Recoger las cacas del perro",   icon:"🐶", repeat:"daily",  xp:20, coins:15 },
+  { name:"Regar las plantas",             icon:"🌱", repeat:"daily",  xp:10, coins:5 },
+  { name:"Tender la ropa",                icon:"👕", repeat:"daily",  xp:15, coins:10 },
+  { name:"Recoger la ropa tendida",       icon:"🧺", repeat:"daily",  xp:15, coins:10 },
+  { name:"Poner la lavadora",             icon:"🧺", repeat:"daily",  xp:15, coins:10 },
+  { name:"Limpiar el arenero del gato",   icon:"🐱", repeat:"daily",  xp:15, coins:10 },
+  // Semanales
+  { name:"Barrer",                        icon:"🧹", repeat:"weekly", weekday:6, xp:30, coins:25 },
+  { name:"Aspirar",                       icon:"🧹", repeat:"weekly", weekday:6, xp:30, coins:25 },
+  { name:"Fregar el suelo",               icon:"🪣", repeat:"weekly", weekday:6, xp:35, coins:30 },
+  { name:"Limpiar el baño",               icon:"🚿", repeat:"weekly", weekday:6, xp:35, coins:30 },
+  { name:"Limpiar los cristales",         icon:"🪟", repeat:"weekly", weekday:6, xp:25, coins:20 },
+  { name:"Cambiar las sábanas",           icon:"🛏️", repeat:"weekly", weekday:0, xp:25, coins:20 },
+  { name:"Sacar el polvo",                icon:"🪶", repeat:"weekly", weekday:6, xp:20, coins:15 },
+  { name:"Limpiar la nevera",             icon:"🧊", repeat:"weekly", weekday:0, xp:30, coins:25 },
+  { name:"Ordenar el armario",            icon:"👕", repeat:"weekly", weekday:0, xp:25, coins:20 },
+  { name:"Lavar el coche",                icon:"🚗", repeat:"weekly", weekday:0, xp:40, coins:35 },
+  { name:"Limpiar el microondas",         icon:"🍲", repeat:"weekly", weekday:0, xp:20, coins:15 },
+  // Mensuales / puntuales
+  { name:"Limpiar el horno",              icon:"🔥", repeat:"none",  xp:45, coins:40, days:15 },
+  { name:"Limpiar los filtros del aire",  icon:"🌬️", repeat:"none",  xp:35, coins:30, days:20 },
+  { name:"Descalcificar el baño",         icon:"🚿", repeat:"none",  xp:30, coins:25, days:25 },
+  { name:"Revisar el botiquín",           icon:"🩹", repeat:"none",  xp:20, coins:15, days:10 },
+];
 
 /* ================= Estado global ================= */
 const $ = (s)=>document.querySelector(s);
@@ -250,6 +291,20 @@ function repeatLabel(task){
   if(task.repeat==="weekly") return `Cada ${WEEKDAYS_ES[task.weekday ?? 1]}`;
   return "Una vez";
 }
+function classUpcomingTasks(days=21){
+  const t=todayStr();
+  const limit=addDays(t,days);
+  return state.tasks
+    .filter(x=>x.category==="clase" && x.nextDue && x.nextDue>t && x.nextDue<=limit)
+    .sort((a,b)=>(a.nextDue||"").localeCompare(b.nextDue||"") || a.name.localeCompare(b.name));
+}
+function classCountdown(dateStr){
+  const d=diffDays(todayStr(),dateStr);
+  if(d<0) return { txt:"Vencida", cls:"late" };
+  if(d===0) return { txt:"¡Hoy!", cls:"late" };
+  if(d===1) return { txt:"Mañana", cls:"soon" };
+  return { txt:`En ${d} días`, cls:"" };
+}
 function esc(s){ return String(s??"").replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
 
 function renderAll(){
@@ -304,7 +359,9 @@ function renderHoy(){
         <div class="task-name">${esc(task.name)}</div>
         <div class="task-meta">
           <span class="tag ${late?"late":""}">${late? "⏰ Vencida · "+niceDate(task.nextDue) : niceDate(task.nextDue)}</span>
-          <span>${repeatLabel(task)}</span>
+          ${task.category==="clase"
+            ? `<span class="tag class-tag">📚 ${esc(task.subject||"Clase")}</span><span>Entrega</span>`
+            : `<span>${repeatLabel(task)}</span>`}
           <span class="tag reward">+${task.xp} XP · +${task.coins} 🪙</span>
         </div>
       </div>
@@ -314,6 +371,8 @@ function renderHoy(){
       </div>`;
     dueBox.appendChild(card);
   });
+
+  renderClassRadar();
 
   const doneBox=$("#doneList"); doneBox.innerHTML="";
   $("#doneTitle").hidden = done.length===0;
@@ -334,6 +393,30 @@ function renderHoy(){
   const allDone = due.length===0 && done.length>0;
   $("#allDoneBox").hidden = !allDone;
 }
+function renderClassRadar(){
+  const wrap=$("#classRadar"), box=$("#classList");
+  if(!wrap||!box) return;
+  const list=classUpcomingTasks(21);
+  wrap.hidden = list.length===0;
+  box.innerHTML="";
+  list.forEach(task=>{
+    const c=classCountdown(task.nextDue);
+    const el=document.createElement("div");
+    el.className="task-card class-card";
+    el.innerHTML=`
+      <div class="task-icon" aria-hidden="true">${esc(task.icon||"📚")}</div>
+      <div class="task-info">
+        <div class="task-name">${esc(task.name)} <span class="tag class-tag">${esc(task.subject||"Clase")}</span></div>
+        <div class="task-meta">
+          <span class="tag ${c.cls}">📅 ${c.txt} · ${niceDate(task.nextDue)}</span>
+        </div>
+      </div>
+      <div class="task-actions">
+        <button type="button" class="btn-small" data-edit="${esc(task.id)}">Editar</button>
+      </div>`;
+    box.appendChild(el);
+  });
+}
 function renderTareas(){
   const box=$("#allTasksList"); box.innerHTML="";
   const sorted=[...state.tasks].sort((a,b)=>a.name.localeCompare(b.name));
@@ -346,8 +429,9 @@ function renderTareas(){
       <div class="task-info">
         <div class="task-name">${esc(task.name)}</div>
         <div class="task-meta">
-          <span class="tag">${repeatLabel(task)}</span>
-          <span>Siguiente: ${task.nextDue? niceDate(task.nextDue):"—"}</span>
+          ${task.category==="clase"
+            ? `<span class="tag class-tag">📚 ${esc(task.subject||"Clase")}</span><span>Entrega: ${task.nextDue? niceDate(task.nextDue):"—"}</span>`
+            : `<span class="tag">${repeatLabel(task)}</span><span>Siguiente: ${task.nextDue? niceDate(task.nextDue):"—"}</span>`}
           <span class="tag reward">+${task.xp} XP · +${task.coins} 🪙</span>
         </div>
       </div>
@@ -639,14 +723,15 @@ function openTaskModal(task=null){
   $("#taskModalError").hidden=true;
   $("#taskIdInput").value=task?.id||"";
   $("#taskNameInput").value=task?.name||"";
-  selectedTaskIcon=task?.icon||"🍽️";
-  buildIconPicker($("#iconPicker"), ICONS_TASK, selectedTaskIcon, v=>selectedTaskIcon=v);
-  $("#taskRepeatInput").value=task?.repeat||"daily";
+  const cat=task?.category==="clase"?"clase":"casa";
+  $("#taskCategoryInput").value=cat;
+  $("#taskSubjectInput").value=task?.subject||"";
+  selectedTaskIcon=task?.icon || (cat==="clase"?"📚":"🍽️");
+  buildIconPicker($("#iconPicker"), cat==="clase"?ICONS_CLASS:ICONS_TASK, selectedTaskIcon, v=>selectedTaskIcon=v);
+  $("#taskRepeatInput").value=task?.repeat || (cat==="clase"?"none":"daily");
   $("#taskWeekdayInput").value=String(task?.weekday ?? 1);
-  const rep=$("#taskRepeatInput").value;
-  $("#weekdayWrap").hidden = rep!=="weekly";
-  $("#onceDateWrap").hidden = rep!=="none";
-  $("#taskOnceDateInput").value = task?.nextDue && task.repeat==="none" ? task.nextDue : todayStr();
+  $("#taskOnceDateInput").value = task?.nextDue || todayStr();
+  updateTaskCategoryUI();
   $("#taskXpInput").value=task?.xp??15;
   $("#taskCoinsInput").value=task?.coins??10;
   $("#taskModalTitle").textContent=task? "Editar tarea":"Nueva tarea";
@@ -654,6 +739,18 @@ function openTaskModal(task=null){
   setTimeout(()=>$("#taskNameInput").focus(),50);
 }
 function closeTaskModal(){ $("#taskModal").hidden=true; }
+function updateTaskCategoryUI(){
+  const isClass=$("#taskCategoryInput").value==="clase";
+  $("#subjectWrap").hidden = !isClass;
+  $("#taskRepeatInput").disabled = isClass;
+  if(isClass) $("#taskRepeatInput").value="none";
+  const rep=$("#taskRepeatInput").value;
+  $("#weekdayWrap").hidden = rep!=="weekly";
+  $("#onceDateWrap").hidden = rep!=="none";
+  const icons = isClass?ICONS_CLASS:ICONS_TASK;
+  if(!icons.includes(selectedTaskIcon)) selectedTaskIcon = isClass?"📚":"🍽️";
+  buildIconPicker($("#iconPicker"), icons, selectedTaskIcon, v=>selectedTaskIcon=v);
+}
 function openRewardModal(reward=null){
   $("#rewardIdInput").value=reward?.id||"";
   $("#rewardNameInput").value=reward?.name||"";
@@ -666,6 +763,29 @@ function openRewardModal(reward=null){
 }
 function closeRewardModal(){ $("#rewardModal").hidden=true; }
 
+async function addSuggestedTasks(){
+  if(!state) return;
+  const existingNames=new Set(state.tasks.map(t=>String(t.name||"").toLowerCase()));
+  const t=todayStr(), wd=weekdayOf(t);
+  const sumWeekday=(target)=>{ let d=(target-wd+7)%7; if(d===0) d=7; return addDays(t,d); };
+  const toAdd=CHORE_CATALOG
+    .filter(c=>!existingNames.has(c.name.toLowerCase()))
+    .map(c=>({
+      name:c.name, icon:c.icon, repeat:c.repeat||"daily", weekday:c.weekday??null,
+      category:"casa", subject:"", xp:c.xp??15, coins:c.coins??10,
+      nextDue: c.repeat==="weekly" ? sumWeekday(c.weekday) : (c.repeat==="none" ? addDays(t, c.days??7) : t)
+    }));
+  if(!toAdd.length){ toast("Ya tienes todas las tareas sugeridas ✅"); return; }
+  try{
+    if(mode==="demo"){
+      state.tasks.push(...toAdd.map((x,i)=>({ id:`demo-t-${Date.now()}-${i}`, ...x })));
+      saveDemo(currentUser?.uid); renderAll();
+    } else {
+      for(const x of toAdd) await addDoc(tasksCol(currentUser.uid), x);
+    }
+    toast(`➕ ${toAdd.length} tareas de casa añadidas`);
+  }catch(ex){ toast("Error: "+ex.message,"red"); }
+}
 async function saveTaskForm(e){
   e.preventDefault();
   const name=$("#taskNameInput").value.trim();
@@ -673,7 +793,9 @@ async function saveTaskForm(e){
   if(!name){ err.textContent="Ponle un nombre a la tarea."; err.hidden=false; return; }
   const xp=Math.max(1, Math.min(200, parseInt($("#taskXpInput").value||"15",10)||15));
   const coins=Math.max(0, Math.min(200, parseInt($("#taskCoinsInput").value||"10",10)||0));
-  const repeat=$("#taskRepeatInput").value;
+  const category=$("#taskCategoryInput").value==="clase"?"clase":"casa";
+  const subject=category==="clase"? $("#taskSubjectInput").value.trim() : "";
+  const repeat= category==="clase" ? "none" : $("#taskRepeatInput").value;
   const weekday=repeat==="weekly"? parseInt($("#taskWeekdayInput").value,10) : null;
   if(repeat==="weekly" && (weekday===null||isNaN(weekday))){ err.textContent="Elige un día de la semana."; err.hidden=false; return; }
   let nextDue;
@@ -681,7 +803,7 @@ async function saveTaskForm(e){
   const existing=state.tasks.find(t=>t.id===id);
   if(repeat==="none"){
     nextDue=$("#taskOnceDateInput").value||todayStr();
-  } else if(existing && existing.repeat===repeat && (repeat!=="weekly" || existing.weekday===weekday)){
+  } else if(existing && existing.repeat===repeat && existing.category===category && (repeat!=="weekly" || existing.weekday===weekday)){
     nextDue=existing.nextDue||todayStr();
   } else if(repeat==="daily"){
     nextDue=todayStr();
@@ -689,7 +811,7 @@ async function saveTaskForm(e){
     const t=todayStr(); let d=(weekday-weekdayOf(t)+7)%7; if(d===0) d=0; // hoy si coincide
     nextDue=addDays(t,d);
   }
-  const data={ name, icon:selectedTaskIcon, repeat, weekday, xp, coins, nextDue };
+  const data={ name, icon:selectedTaskIcon, repeat, weekday, xp, coins, nextDue, category, subject };
   if(mode==="demo"){
     if(existing){ Object.assign(existing,data); }
     else state.tasks.push({ id:`demo-t-${Date.now()}-${Math.random().toString(36).slice(2,7)}`, ...data });
@@ -816,8 +938,10 @@ document.addEventListener("click", async (e)=>{
 });
 $("#addTaskBtn").addEventListener("click",()=>openTaskModal());
 $("#addRewardBtn").addEventListener("click",()=>openRewardModal());
+$("#addSuggestedBtn").addEventListener("click", addSuggestedTasks);
 $("#taskForm").addEventListener("submit", saveTaskForm);
 $("#rewardForm").addEventListener("submit", saveRewardForm);
+$("#taskCategoryInput").addEventListener("change", updateTaskCategoryUI);
 $("#taskRepeatInput").addEventListener("change",(e)=>{
   $("#weekdayWrap").hidden = e.target.value!=="weekly";
   $("#onceDateWrap").hidden = e.target.value!=="none";
@@ -840,8 +964,19 @@ async function initFirebase(){
   fb={ auth, db };
   mode="firebase";
 
+  // Persistencia local explícita (ayuda en móviles)
+  try{ await setPersistence(auth, browserLocalPersistence); }catch{}
+
   // Resultado de redirección (móvil)
-  try{ await getRedirectResult(auth); }catch{}
+  try{
+    const res = await getRedirectResult(auth);
+    if(res?.user && !isAllowedEmail(res.user.email)){
+      showAuthError("⛔ Esta cuenta no tiene acceso. Esta app es privada.");
+      await signOut(auth).catch(()=>{});
+    }
+  }catch(e){
+    if(e?.code && e.code!=="auth/no-auth-event") showAuthError(friendlyAuthError(e));
+  }
 
   onAuthStateChanged(auth, async (user)=>{
     if(!user){ exitToLogin(); return; }
@@ -861,19 +996,36 @@ async function initFirebase(){
   $("#googleBtn").addEventListener("click", async ()=>{
     showAuthError("");
     const provider=new GoogleAuthProvider();
+    provider.setCustomParameters({ prompt:"select_account" });
+    const ua=navigator.userAgent||"";
+    const inApp=/Telegram|FBAN|FBAV|Instagram|Line\//i.test(ua);
+    const mobile=/Android|iPhone|iPad|iPod|Mobile/i.test(ua) || window.matchMedia("(max-width: 820px)").matches;
+    if(inApp){
+      showAuthError("Este navegador integrado bloquea el login con Google. Abre la página en Chrome o Safari.");
+      return;
+    }
+    if(mobile){
+      try{ await signInWithRedirect(auth, provider); }
+      catch(e){ showAuthError(friendlyAuthError(e)); }
+      return;
+    }
     try{ await signInWithPopup(auth, provider); }
     catch(e){
       if(e.code==="auth/popup-blocked" || e.code==="auth/cancelled-popup-request" || e.code==="auth/operation-not-supported-in-this-environment"){
-        try{ await signInWithRedirect(auth, provider); }catch(_){ showAuthError("No se pudo abrir el acceso con Google."); }
-      } else if(e.message){ showAuthError("Error con Google: "+e.message); }
+        try{ await signInWithRedirect(auth, provider); }catch(err){ showAuthError(friendlyAuthError(err)); }
+      } else { showAuthError(friendlyAuthError(e)); }
     }
   });
-  $("#emailForm").addEventListener("submit", async (e)=>{ e.preventDefault(); showAuthError(""); });
-  $("#loginBtn").addEventListener("click", async (e)=>{
+  // El login por correo se hace en el submit del formulario, para que funcione
+  // también al pulsar "Ir/Enter" en el teclado del móvil.
+  $("#emailForm").addEventListener("submit", async (e)=>{
     e.preventDefault(); showAuthError("");
     const email=$("#emailInput").value.trim(), pass=$("#passwordInput").value;
+    if(!email||!pass){ showAuthError("Escribe tu correo y contraseña."); return; }
+    const btn=$("#loginBtn"); btn.disabled=true;
     try{ await signInWithEmailAndPassword(auth, email, pass); }
     catch(err){ showAuthError(friendlyAuthError(err)); }
+    finally{ btn.disabled=false; }
   });
   $("#registerBtn").addEventListener("click", async ()=>{
     showAuthError("");
@@ -892,9 +1044,18 @@ function friendlyAuthError(err){
     "auth/email-already-in-use":"Ese correo ya tiene cuenta. Entra con tu contraseña.",
     "auth/weak-password":"La contraseña debe tener al menos 6 caracteres.",
     "auth/invalid-email":"Ese correo no parece válido.",
-    "auth/too-many-requests":"Demasiados intentos. Espera un poco e inténtalo otra vez."
+    "auth/too-many-requests":"Demasiados intentos. Espera un poco e inténtalo otra vez.",
+    "auth/network-request-failed":"Sin conexión con Firebase. Revisa tu internet e inténtalo de nuevo.",
+    "auth/unauthorized-domain":"Este dominio no está autorizado en Firebase. Añade 'alex-navarro-vi.github.io' en Authentication → Settings → Authorized domains.",
+    "auth/popup-blocked":"El navegador bloqueó la ventana de Google. Prueba de nuevo o entra con correo.",
+    "auth/popup-closed-by-user":"Cerraste la ventana de Google antes de terminar.",
+    "auth/operation-not-supported-in-this-environment":"Tu navegador no permite este método. Abre la página en Chrome o Safari.",
+    "auth/cancelled-popup-request":"Se canceló el intento anterior. Inténtalo otra vez.",
+    "auth/internal-error":"Error interno de Firebase. Inténtalo de nuevo en unos segundos.",
+    "auth/web-storage-unsupported":"Tu navegador bloquea el almacenamiento. Desactiva el modo incógnito o los bloqueadores."
   };
-  return map[err.code] || ("Error: "+(err.message||err.code));
+  const base = map[err?.code] || ("Error: "+(err?.message||err?.code||"desconocido"));
+  return err?.code ? `${base} [${err.code}]` : base;
 }
 
 try{

@@ -15,5 +15,4 @@ window.FIREBASE_CONFIG = {
   appId: "1:539783137579:web:85ffab3748eed4334a5d6e"
 };
 
-// Correo(s) con acceso permitido. Solo este correo podrá entrar.
 window.ALLOWED_EMAILS = ["alnavi2904@gmail.com"];

@@ -62,7 +62,7 @@ button{cursor:pointer}
   box-shadow:var(--shadow);padding:32px 24px 24px;text-align:center;
 }
 .auth-mascot{font-size:4rem;line-height:1}
-@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
 .auth-card h1{font-size:2.6rem;color:var(--green-dark);letter-spacing:.5px}
 .auth-sub{color:var(--muted);font-weight:800;margin:4px 0 20px}
 .setup-box{
@@ -123,9 +123,9 @@ button{cursor:pointer}
   border:5px solid var(--gold);
   display:flex;align-items:center;justify-content:center;
   font-size:3.6rem;box-shadow:0 10px 20px rgba(0,0,0,.25);
-  animation:bob 3s ease-in-out infinite;
+  animation:none;
 }
-.avatar-circle.evolved{animation:bob 2s ease-in-out infinite, sparkleGlow 1.6s ease-in-out infinite}
+.avatar-circle.evolved{animation:sparkleGlow 1.6s ease-in-out infinite}
 @keyframes sparkleGlow{0%,100%{box-shadow:0 0 0 0 rgba(245,179,1,.0),0 10px 20px rgba(0,0,0,.25)}50%{box-shadow:0 0 26px 6px rgba(245,179,1,.65),0 10px 20px rgba(0,0,0,.25)}}
 .avatar-name{font-family:"Baloo 2",cursive;font-weight:800;font-size:1.05rem;margin-top:8px}
 .avatar-stage{font-size:.78rem;font-weight:900;opacity:.85}

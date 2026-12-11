@@ -7,16 +7,13 @@
 //  ponen las reglas de Firestore (ver firestore.rules).
 // ============================================================
 window.FIREBASE_CONFIG = {
-  apiKey: "TU_API_KEY",
-  authDomain: "TU_PROJECT_ID.firebaseapp.com",
-  projectId: "TU_PROJECT_ID",
-  storageBucket: "TU_PROJECT_ID.appspot.com",
-  messagingSenderId: "TU_SENDER_ID",
-  appId: "TU_APP_ID"
+  apiKey: "AIzaSyClX2TbP_bSz-4OjO2WP6lqS3yDka_WO_o",
+  authDomain: "tus-tareas-d4c0a.firebaseapp.com",
+  projectId: "tus-tareas-d4c0a",
+  storageBucket: "tus-tareas-d4c0a.firebasestorage.app",
+  messagingSenderId: "539783137579",
+  appId: "1:539783137579:web:85ffab3748eed4334a5d6e"
 };
 
-// Correo(s) con acceso permitido. RECOMENDADO: pon aquí tu correo
-// (ej. ["tu@correo.com"]) para que solo tú puedas entrar.
-// Déjalo vacío [] solo si prefieres permitir a cualquier cuenta
-// que inicie sesión (cada usuario vería solo SUS datos igualmente).
+// Correo(s) con acceso permitido. Solo este correo podrá entrar.
 window.ALLOWED_EMAILS = ["alnavi2904@gmail.com"];

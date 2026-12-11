@@ -61,7 +61,7 @@ button{cursor:pointer}
   border:2px solid var(--border);border-radius:28px;
   box-shadow:var(--shadow);padding:32px 24px 24px;text-align:center;
 }
-.auth-mascot{font-size:4rem;line-height:1;animation:bob 2.2s ease-in-out infinite}
+.auth-mascot{font-size:4rem;line-height:1}
 @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
 .auth-card h1{font-size:2.6rem;color:var(--green-dark);letter-spacing:.5px}
 .auth-sub{color:var(--muted);font-weight:800;margin:4px 0 20px}

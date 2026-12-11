@@ -19,4 +19,4 @@ window.FIREBASE_CONFIG = {
 // (ej. ["tu@correo.com"]) para que solo tú puedas entrar.
 // Déjalo vacío [] solo si prefieres permitir a cualquier cuenta
 // que inicie sesión (cada usuario vería solo SUS datos igualmente).
-window.ALLOWED_EMAILS = [];
+window.ALLOWED_EMAILS = ["alnavi2904@gmail.com"];
